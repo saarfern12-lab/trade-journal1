@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Trade Journal</title>
+
+<style>
+:root {
+  --bg: #0f172a;
+  --card: #111827;
+  --text: #e5e7eb;
+  --green: #22c55e;
+  --red: #ef4444;
+  --purple: #a855f7;
+  --muted: #6b7280;
+}
+
+[data-theme="light"] {
+  --bg: #f9fafb;
+  --card: #ffffff;
+  --text: #111827;
+  --muted: #6b7280;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, sans-serif;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  padding: 14px 18px;
+  background: var(--card);
+}
+
+button {
+  background: none;
+  border: 1px solid var(--muted);
+  color: var(--text);
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.tabs {
+  display: flex;
+  gap: 10px;
+}
+
+.container {
+  padding: 16px;
+}
+
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+}
+
+.day {
+  background: var(--card);
+  padding: 10px;
+  border-radius: 8px;
+  text-align: center;
+  min-height: 60px;
+}
+
+.green { color: var(--green); }
+.red { color: var(--red); }
+.purple { outline: 2px solid var(--purple); }
+
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.6);
+  display: none;
+  justify-content: center;
+  align-items: center;
+}
+
+.modal-content {
+  background: var(--card);
+  padding: 16px;
+  width: 90%;
+  max-width: 420px;
+  max-height: 80vh;
+  overflow-y: auto;
+  border-radius: 10px;
+}
+
+input, select, textarea {
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 6px;
+  background: var(--bg);
+  border: 1px solid var(--muted);
+  color: var(--text);
+  border-radius: 6px;
+}
+
+.chart {
+  height: 200px;
+  background: var(--card);
+  border-radius: 10px;
+  padding: 10px;
+  margin-bottom: 10px;
+}
+
+.trade {
+  border-bottom: 1px solid var(--muted);
+  padding: 6px 0;
+}
+</style>
+</head>
+
+<body>
+<header>
+  <div class="tabs">
+    <button onclick="showTab('calendar')">Calendar</button>
+    <button onclick="showTab('analytics')">Analytics</button>
+  </div>
+  <button onclick="toggleTheme()">🌙</button>
+</header>
+
+<div class="container" id="calendarTab">
+  <button onclick="openModal()">+ Add Trade</button>
+  <div class="calendar" id="calendar"></div>
+</div>
+
+<div class="container" id="analyticsTab" style="display:none">
+  <div>
+    <button onclick="setRange(7)">1W</button>
+    <button onclick="setRange(30)">1M</button>
+    <button onclick="setRange(365)">1Y</button>
+    <button onclick="setRange('ytd')">YTD</button>
+  </div>
+  <div class="chart" id="chart">Portfolio graph (simple)</div>
+  <h3>Latest Completed Trades</h3>
+  <div id="latest"></div>
+</div>
+
+<div class="modal" id="modal">
+  <div class="modal-content">
+    <h3>Add Trade</h3>
+    <input type="date" id="date"/>
+    <select id="type">
+      <option value="stock">Stock</option>
+      <option value="option">Option</option>
+    </select>
+    <input type="number" id="pl" placeholder="P/L"/>
+    <input type="date" id="expiry" placeholder="Expiry (optional)"/>
+    <textarea id="notes" placeholder="Notes"></textarea>
+    <button onclick="saveTrade()">Save</button>
+    <button onclick="closeModal()">Cancel</button>
+  </div>
+</div>
+
+<script>
+let trades = JSON.parse(localStorage.getItem("trades")||"[]");
+let theme = localStorage.getItem("theme") || "dark";
+document.documentElement.dataset.theme = theme;
+
+function toggleTheme(){
+  theme = theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = theme;
+  localStorage.setItem("theme", theme);
+}
+
+function showTab(tab){
+  calendarTab.style.display = tab==="calendar"?"block":"none";
+  analyticsTab.style.display = tab==="analytics"?"block":"none";
+  if(tab==="analytics") renderAnalytics();
+}
+
+function openModal(){ modal.style.display="flex"; }
+function closeModal(){ modal.style.display="none"; }
+
+function saveTrade(){
+  trades.push({
+    date: date.value,
+    pl: Number(pl.value),
+    expiry: expiry.value,
+    notes: notes.value
+  });
+  localStorage.setItem("trades", JSON.stringify(trades));
+  closeModal();
+  renderCalendar();
+}
+
+function renderCalendar(){
+  calendar.innerHTML="";
+  trades.forEach(t=>{
+    let d=document.createElement("div");
+    d.className="day "+(t.pl>=0?"green":"red");
+    if(t.expiry && new Date(t.expiry)>new Date()) d.classList.add("purple");
+    d.textContent=t.pl;
+    calendar.appendChild(d);
+  });
+}
+
+function renderAnalytics(){
+  latest.innerHTML="";
+  trades.slice(-5).reverse().forEach(t=>{
+    let div=document.createElement("div");
+    div.className="trade";
+    div.textContent=`${t.date} | ${t.pl}`;
+    latest.appendChild(div);
+  });
+}
+
+renderCalendar();
+</script>
+</body>
+</html>
